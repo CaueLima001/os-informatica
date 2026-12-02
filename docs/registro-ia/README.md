@@ -13,3 +13,4 @@ A IA usada foi o **Claude (Anthropic)**. As decisões sobre o que implementar fo
 | Data | Arquivo | Assunto |
 |---|---|---|
 | 12/11/2026 a 02/12/2026 | [2026-11-12_desenvolvimento-inicial.md](2026-11-12_desenvolvimento-inicial.md) | Criação e evolução do TechOS até a versão 2 |
+| 02/12/2026 | [2026-12-02_etiqueta-os.md](2026-12-02_etiqueta-os.md) | Etiqueta da OS para colar no equipamento |

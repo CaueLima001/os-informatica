@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useApi, api, PageHead, Card, Tabela, Busca, Tabs, Modal, Campo, useForm, Badge, Icon, Loading, Avatar, BtnIcon, salvar, excluir, toast, brl, data, dataHora, esc, imprimir, whatsapp } from '../core.js';
+import { html, useState, useEffect, useApi, api, PageHead, Card, Tabela, Busca, Tabs, Modal, Campo, useForm, Badge, Icon, Loading, Avatar, BtnIcon, salvar, excluir, toast, brl, data, dataHora, esc, imprimir, whatsapp, EMPRESA } from '../core.js';
 import { ItemEditor, calcTotais, Totais, itensHTML } from '../itens.js';
 
 // status: [rótulo, tom do badge, cor do gráfico]
@@ -55,6 +55,34 @@ function NovaOS({ onClose, onCriada, clienteInicial }) {
         </div>
       </form>
     <//>`;
+}
+
+// Etiqueta 100 x 50 mm para colar no equipamento (impressora térmica ou papel comum)
+export function etiqueta(o) {
+  const w = open('', '_blank');
+  if (!w) return toast('Permita pop-ups para imprimir', 'err');
+  const equip = [o.equipamento, o.marca, o.modelo].filter(Boolean).join(' ');
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiqueta OS #${o.id}</title><style>
+    @page{size:100mm 50mm;margin:0}*{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#000}
+    .et{width:100mm;height:50mm;padding:3mm 4mm;display:flex;flex-direction:column;gap:1mm;overflow:hidden;border:1px dashed #999}
+    .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1.5px solid #000;padding-bottom:1mm}
+    .os{font-size:22pt;font-weight:800;line-height:1}.loja{font-size:7pt;text-align:right;max-width:45mm}
+    .l{font-size:9pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.l b{font-size:7pt;text-transform:uppercase;color:#333;margin-right:1mm}
+    .def{font-size:8pt;line-height:1.2;max-height:10mm;overflow:hidden}
+    @media print{.et{border:0}.dica{display:none}}
+    .dica{font:12px Arial;color:#555;margin:6px}
+  </style></head><body>
+  <div class="et">
+    <div class="top"><div class="os">OS #${o.id}</div><div class="loja">${esc(EMPRESA().nome)}<br>${data(o.dataEntrada)}</div></div>
+    <div class="l"><b>Cliente</b>${esc(o.cliente.nome)}</div>
+    <div class="l"><b>Tel.</b>${esc(o.cliente.whatsapp || o.cliente.telefone)}</div>
+    <div class="l"><b>Equip.</b>${esc(equip)}${o.numeroSerie ? ` · S/N ${esc(o.numeroSerie)}` : ''}</div>
+    <div class="def"><b style="font-size:7pt">DEFEITO:</b> ${esc(o.defeito)}</div>
+  </div>
+  <p class="dica">Tamanho 100 x 50 mm. Em impressora comum, recorte na linha tracejada.</p>
+  <script>onload=()=>print()<\/script></body></html>`);
+  w.document.close();
 }
 
 function docOS(o, tipo) {
@@ -123,6 +151,7 @@ function DetalheOS({ id, onClose, onMudou }) {
     <${Modal} titulo=${html`OS #${o.id} <span style=${{ marginLeft: 8 }}><${StatusOS} s=${o.status} /></span>`} onClose=${onClose} tamanho="lg" rodape=${html`
       <button className="btn btn-d" style=${{ marginRight: 'auto' }} onClick=${async () => { if (await excluir(`/ordens/${id}`, 'Excluir esta OS? As peças voltam ao estoque.')) { onMudou(); onClose(); } }}><${Icon} id="trash" />Excluir</button>
       <button className="btn btn-o" onClick=${() => whatsapp(o.cliente.whatsapp || o.cliente.telefone, msg)}><${Icon} id="whats" />Avisar cliente</button>
+      <button className="btn btn-o" onClick=${() => etiqueta(o)}><${Icon} id="tag" />Etiqueta</button>
       <button className="btn btn-o" onClick=${() => docOS(o)}><${Icon} id="print" />Imprimir OS / PDF</button>
       ${['CONCLUIDO', 'ENTREGUE'].includes(o.status) && html`<button className="btn btn-o" onClick=${() => docOS(o, 'retirada')}><${Icon} id="file" />Comprovante de retirada</button>`}
       <button className="btn btn-p" disabled=${enviando} onClick=${salvarOS}><${Icon} id="ok" />Salvar alterações</button>`}>
@@ -181,7 +210,7 @@ export default function Ordens({ params }) {
         { label: 'Entrada', render: (o) => data(o.dataEntrada) },
         { label: 'Status', render: (o) => html`<${StatusOS} s=${o.status} />` },
         { label: 'Valor', className: 'num money', render: (o) => brl(o.valor) }]}
-        acoes=${(o) => html`<${BtnIcon} icon="eye" title="Abrir" onClick=${() => setAberta(o.id)} />`} />
+        acoes=${(o) => html`<${BtnIcon} icon="tag" title="Imprimir etiqueta" onClick=${() => etiqueta(o)} /><${BtnIcon} icon="eye" title="Abrir" onClick=${() => setAberta(o.id)} />`} />
     <//>
     ${nova && html`<${NovaOS} clienteInicial=${params.clienteId} onClose=${() => setNova(false)} onCriada=${(os) => { setNova(false); atualizar(); setAberta(os.id); }} />`}
     ${aberta && html`<${DetalheOS} id=${aberta} onClose=${() => setAberta(null)} onMudou=${atualizar} />`}`;
