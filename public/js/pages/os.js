@@ -1,5 +1,6 @@
-import { html, useState, useEffect, useApi, api, PageHead, Card, Tabela, Busca, Tabs, Modal, Campo, useForm, Badge, Icon, Loading, Avatar, BtnIcon, salvar, excluir, toast, brl, data, dataHora, esc, imprimir, whatsapp, EMPRESA } from '../core.js';
+import { html, useState, useEffect, useApi, api, PageHead, Card, Tabela, Busca, Tabs, Modal, FormModal, Campo, useForm, Badge, Icon, Loading, Avatar, BtnIcon, salvar, excluir, toast, brl, data, dataHora, esc, imprimir, whatsapp, EMPRESA } from '../core.js';
 import { ItemEditor, calcTotais, Totais, itensHTML } from '../itens.js';
+import { CAMPOS_CLIENTE } from './clientes.js';
 
 // status: [rótulo, tom do badge, cor do gráfico]
 export const STATUS_OS = {
@@ -25,9 +26,21 @@ const CAMPOS_TEC = [
   { name: 'garantiaDias', label: 'Garantia (dias)', type: 'number', step: 1, min: 0, col: 2 },
 ];
 
+const soDigitos = (t) => String(t || '').replace(/\D/g, '');
+
 function NovaOS({ onClose, onCriada, clienteInicial }) {
-  const [clientes] = useApi('/clientes');
+  const [clientes, , recClientes] = useApi('/clientes');
   const [v, set, setV] = useForm({ clienteId: clienteInicial || '', garantiaDias: 90, maoDeObra: '' });
+  const [busca, setBusca] = useState('');
+  const [novoCli, setNovoCli] = useState(null);
+  // Busca por CPF/CNPJ, telefone/WhatsApp (só números) ou nome
+  const q = busca.trim().toLowerCase();
+  const qd = soDigitos(busca);
+  const achados = !q ? clientes || [] : (clientes || []).filter((c) =>
+    (qd.length >= 3 && [c.cpfCnpj, c.telefone, c.whatsapp].some((x) => soDigitos(x).includes(qd))) || c.nome.toLowerCase().includes(q));
+  useEffect(() => { if (q && achados.length === 1 && String(v.clienteId) !== String(achados[0].id)) set('clienteId', String(achados[0].id)); }, [busca, clientes]);
+  const ehDoc = qd.length === 11 || qd.length === 14;
+  const selecionado = (clientes || []).find((c) => String(c.id) === String(v.clienteId));
   const [equips] = useApi(v.clienteId ? `/equipamentos?clienteId=${v.clienteId}` : null);
   const [enviando, setEnviando] = useState(false);
   const usarEquip = (id) => {
@@ -43,17 +56,27 @@ function NovaOS({ onClose, onCriada, clienteInicial }) {
     <${Modal} titulo="Abrir ordem de serviço" onClose=${onClose} tamanho="md">
       <form onSubmit=${enviar}>
         <div className="fgrid">
-          <${Campo} f=${{ name: 'clienteId', label: 'Cliente', type: 'select', required: true, col: 3, options: (clientes || []).map((c) => [c.id, `${c.nome} · ${c.telefone}`]) }} valor=${v.clienteId} onChange=${set} />
+          <div className="field c3"><label>Buscar cliente</label>
+            <div className="search"><${Icon} id="search" /><input value=${busca} onInput=${(e) => setBusca(e.target.value)} placeholder="CPF/CNPJ, telefone ou nome" autoFocus /></div>
+            ${q && html`<span className=${'hint' + (achados.length ? '' : ' neg')}>${achados.length ? `${achados.length} encontrado(s)` : 'Nenhum cliente encontrado'}</span>`}
+          </div>
+          <div className="field c3" style=${{ alignSelf: 'end' }}>
+            <button type="button" className="btn btn-o" style=${{ width: '100%' }} onClick=${() => setNovoCli(ehDoc ? { cpfCnpj: busca.trim() } : /^\D+$/.test(busca.trim()) && q ? { nome: busca.trim() } : {})}><${Icon} id="plus" />Novo cliente</button>
+          </div>
+          <${Campo} f=${{ name: 'clienteId', label: 'Cliente', type: 'select', required: true, col: 3, options: achados.map((c) => [c.id, `${c.nome} · ${c.cpfCnpj || c.telefone}`]) }} valor=${v.clienteId} onChange=${set} />
           <${Campo} f=${{ name: 'equipamentoId', label: 'Equipamento cadastrado', type: 'select', col: 3, vazio: equips?.length ? 'Selecionar (opcional)' : 'Nenhum cadastrado', options: (equips || []).map((e) => [e.id, [e.tipo, e.marca, e.modelo].filter(Boolean).join(' ')]) }} valor=${v.equipamentoId} onChange=${(k, val) => usarEquip(val)} />
           ${CAMPOS_EQ.map((f) => html`<${Campo} key=${f.name} f=${f} valor=${v[f.name]} onChange=${set} />`)}
           <${Campo} f=${{ name: 'maoDeObra', label: 'Mão de obra prevista (R$)', type: 'number', min: 0, col: 3 }} valor=${v.maoDeObra} onChange=${set} />
           <${Campo} f=${{ name: 'garantiaDias', label: 'Garantia do serviço (dias)', type: 'number', step: 1, min: 0, col: 3 }} valor=${v.garantiaDias} onChange=${set} />
         </div>
+        ${selecionado && html`<div className="result" style=${{ marginTop: 14 }}><b>${selecionado.nome}</b> · ${selecionado.telefone}${selecionado.cpfCnpj ? ` · ${selecionado.cpfCnpj}` : ''}${selecionado._count ? ` · ${selecionado._count.ordens} OS anterior(es)` : ''}</div>`}
         <div className="modal-f" style=${{ margin: '20px -20px -20px' }}>
           <button type="button" className="btn btn-o" onClick=${onClose}>Cancelar</button>
           <button className="btn btn-p" disabled=${enviando}><${Icon} id="ok" />Abrir OS</button>
         </div>
       </form>
+      ${novoCli && html`<${FormModal} titulo="Novo cliente" campos=${CAMPOS_CLIENTE} inicial=${novoCli} onClose=${() => setNovoCli(null)}
+        onSalvar=${async (dados) => { const c = await api('/clientes', { method: 'POST', body: dados }); toast('Cliente cadastrado'); await recClientes(); setBusca(''); set('clienteId', String(c.id)); }} />`}
     <//>`;
 }
 
