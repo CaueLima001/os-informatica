@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Status {
+  RECEBIDO
+  EM_DIAGNOSTICO
+  AGUARDANDO_APROVACAO
+  EM_MANUTENCAO
+  CONCLUIDO
+  ENTREGUE
+}
+
+enum Papel {
+  ADMIN
+  FUNCIONARIO
+}
+
+enum TipoMov {
+  ENTRADA
+  SAIDA
+}
+
+enum StatusOrcamento {
+  ABERTO
+  APROVADO
+  RECUSADO
+  CONVERTIDO
+}
+
+enum TipoLanc {
+  RECEITA
+  DESPESA
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  papel     Papel    @default(FUNCIONARIO)
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+}
+
+model Cliente {
+  id           Int            @id @default(autoincrement())
+  nome         String
+  telefone     String
+  email        String?
+  cpfCnpj      String?
+  whatsapp     String?
+  endereco     String?
+  observacoes  String?
+  criadoEm     DateTime       @default(now())
+  ordens       OrdemServico[]
+  equipamentos Equipamento[]
+  orcamentos   Orcamento[]
+  vendas       Venda[]
+  garantias    Garantia[]
+  montagens    Montagem[]
+}
+
+model Equipamento {
+  id          Int            @id @default(autoincrement())
+  clienteId   Int
+  tipo        String
+  marca       String?
+  modelo      String?
+  numeroSerie String?
+  observacoes String?
+  criadoEm    DateTime       @default(now())
+  cliente     Cliente        @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  ordens      OrdemServico[]
+}
+
+model OrdemServico {
+  id            Int          @id @default(autoincrement())
+  equipamento   String
+  marca         String?
+  modelo        String?
+  numeroSerie   String?
+  acessorios    String?
+  defeito       String
+  diagnostico   String?
+  servico       String?
+  maoDeObra     Decimal      @default(0) @db.Decimal(10, 2)
+  valor         Decimal      @default(0) @db.Decimal(10, 2)
+  garantiaDias  Int          @default(90)
+  status        Status       @default(RECEBIDO)
+  dataEntrada   DateTime     @default(now())
+  dataSaida     DateTime?
+  clienteId     Int
+  equipamentoId Int?
+  cliente       Cliente      @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  equipamentoRef Equipamento? @relation(fields: [equipamentoId], references: [id], onDelete: SetNull)
+  itens         ItemOS[]
+  historico     HistoricoOS[]
+}
+
+model ItemOS {
+  id         Int          @id @default(autoincrement())
+  ordemId    Int
+  produtoId  Int?
+  descricao  String
+  quantidade Int          @default(1)
+  precoUnit  Decimal      @db.Decimal(10, 2)
+  custoUnit  Decimal      @default(0) @db.Decimal(10, 2)
+  ordem      OrdemServico @relation(fields: [ordemId], references: [id], onDelete: Cascade)
+}
+
+model HistoricoOS {
+  id         Int          @id @default(autoincrement())
+  ordemId    Int
+  status     Status
+  observacao String?
+  usuario    String?
+  data       DateTime     @default(now())
+  ordem      OrdemServico @relation(fields: [ordemId], references: [id], onDelete: Cascade)
+}
+
+model Fornecedor {
+  id       Int       @id @default(autoincrement())
+  nome     String
+  cnpj     String?
+  telefone String?
+  email    String?
+  contato  String?
+  criadoEm DateTime  @default(now())
+  produtos Produto[]
+}
+
+model Produto {
+  id            Int                   @id @default(autoincrement())
+  nome          String
+  sku           String?               @unique
+  categoria     String
+  marca         String?
+  custo         Decimal               @default(0) @db.Decimal(10, 2)
+  preco         Decimal               @default(0) @db.Decimal(10, 2)
+  quantidade    Int                   @default(0)
+  estoqueMinimo Int                   @default(0)
+  garantiaMeses Int                   @default(0)
+  ativo         Boolean               @default(true)
+  fornecedorId  Int?
+  criadoEm      DateTime              @default(now())
+  fornecedor    Fornecedor?           @relation(fields: [fornecedorId], references: [id], onDelete: SetNull)
+  movimentos    MovimentacaoEstoque[]
+}
+
+model MovimentacaoEstoque {
+  id         Int      @id @default(autoincrement())
+  produtoId  Int
+  tipo       TipoMov
+  quantidade Int
+  motivo     String?
+  usuario    String?
+  data       DateTime @default(now())
+  produto    Produto  @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+}
+
+model Orcamento {
+  id           Int             @id @default(autoincrement())
+  clienteId    Int?
+  clienteNome  String?
+  status       StatusOrcamento @default(ABERTO)
+  descontoTipo String          @default("VALOR")
+  desconto     Decimal         @default(0) @db.Decimal(10, 2)
+  validadeDias Int             @default(7)
+  observacoes  String?
+  vendaId      Int?
+  criadoEm     DateTime        @default(now())
+  cliente      Cliente?        @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  itens        OrcamentoItem[]
+}
+
+model OrcamentoItem {
+  id          Int       @id @default(autoincrement())
+  orcamentoId Int
+  produtoId   Int?
+  tipo        String    @default("PRODUTO")
+  descricao   String
+  quantidade  Int       @default(1)
+  precoUnit   Decimal   @db.Decimal(10, 2)
+  custoUnit   Decimal   @default(0) @db.Decimal(10, 2)
+  orcamento   Orcamento @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+}
+
+model Venda {
+  id             Int         @id @default(autoincrement())
+  clienteId      Int?
+  clienteNome    String?
+  subtotal       Decimal     @db.Decimal(10, 2)
+  desconto       Decimal     @default(0) @db.Decimal(10, 2)
+  total          Decimal     @db.Decimal(10, 2)
+  custoTotal     Decimal     @default(0) @db.Decimal(10, 2)
+  formaPagamento String
+  usuario        String?
+  criadoEm       DateTime    @default(now())
+  cliente        Cliente?    @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  itens          VendaItem[]
+}
+
+model VendaItem {
+  id         Int     @id @default(autoincrement())
+  vendaId    Int
+  produtoId  Int?
+  tipo       String  @default("PRODUTO")
+  descricao  String
+  quantidade Int     @default(1)
+  precoUnit  Decimal @db.Decimal(10, 2)
+  custoUnit  Decimal @default(0) @db.Decimal(10, 2)
+  venda      Venda   @relation(fields: [vendaId], references: [id], onDelete: Cascade)
+}
+
+model Lancamento {
+  id            Int       @id @default(autoincrement())
+  tipo          TipoLanc
+  categoria     String
+  descricao     String
+  valor         Decimal   @db.Decimal(10, 2)
+  vencimento    DateTime
+  pago          Boolean   @default(false)
+  dataPagamento DateTime?
+  fixa          Boolean   @default(false)
+  vendaId       Int?
+  ordemId       Int?
+  criadoEm      DateTime  @default(now())
+}
+
+model Garantia {
+  id          Int      @id @default(autoincrement())
+  clienteId   Int?
+  tipo        String
+  descricao   String
+  inicio      DateTime
+  fim         DateTime
+  ordemId     Int?
+  vendaId     Int?
+  observacoes String?
+  criadoEm    DateTime @default(now())
+  cliente     Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+}
+
+model Montagem {
+  id          Int      @id @default(autoincrement())
+  nome        String
+  clienteId   Int?
+  componentes Json
+  margem      Decimal  @default(0) @db.Decimal(10, 2)
+  observacoes String?
+  criadoEm    DateTime @default(now())
+  cliente     Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+}
+
+model Log {
+  id      Int      @id @default(autoincrement())
+  usuario String?
+  acao    String
+  detalhe String?
+  data    DateTime @default(now())
+}
