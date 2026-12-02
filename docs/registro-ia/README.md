@@ -1,0 +1,15 @@
+# Registro de interações com a IA
+
+Esta pasta guarda **cada demanda feita à IA e a resposta recebida**, como pedido na disciplina.
+A IA usada foi o **Claude (Anthropic)**. As decisões sobre o que implementar foram da dupla: a IA executou e sugeriu, a dupla aprovou ou recusou.
+
+## Como registrar uma nova interação
+1. Copie o arquivo `MODELO.md`.
+2. Renomeie como `AAAA-MM-DD_assunto.md` (ex.: `2026-12-03_parcelamento-vendas.md`).
+3. Preencha: demanda (texto enviado), resposta (o que a IA respondeu ou fez), decisão da dupla e commit relacionado.
+4. Faça o commit junto com a funcionalidade.
+
+## Registros
+| Data | Arquivo | Assunto |
+|---|---|---|
+| 12/11/2026 a 02/12/2026 | [2026-11-12_desenvolvimento-inicial.md](2026-11-12_desenvolvimento-inicial.md) | Criação e evolução do TechOS até a versão 2 |
