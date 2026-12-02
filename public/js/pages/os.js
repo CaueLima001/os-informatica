@@ -113,6 +113,56 @@ function docOS(o, tipo) {
   }
 }
 
+// Reduz a foto no navegador (lado maior 1280 px, JPEG) antes de enviar
+function reduzirFoto(arquivo, max = 1280) {
+  return new Promise((ok, erro) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      ok(c.toDataURL('image/jpeg', 0.78));
+    };
+    img.onerror = () => erro(new Error('Arquivo não é uma imagem válida'));
+    img.src = URL.createObjectURL(arquivo);
+  });
+}
+
+function FotosOS({ id }) {
+  const [fotos, carregando, recarregar] = useApi(`/ordens/${id}/fotos`);
+  const [enviando, setEnviando] = useState(false);
+  const [ampliada, setAmpliada] = useState(null);
+  const enviar = async (e) => {
+    const arquivos = [...e.target.files];
+    e.target.value = '';
+    if (!arquivos.length) return;
+    setEnviando(true);
+    try {
+      for (const a of arquivos) await api(`/ordens/${id}/fotos`, { method: 'POST', body: { dados: await reduzirFoto(a), legenda: a.name } });
+      toast(arquivos.length > 1 ? `${arquivos.length} fotos adicionadas` : 'Foto adicionada');
+    } catch (err) { if (err.message === 'Arquivo não é uma imagem válida') toast(err.message, 'err'); } finally { setEnviando(false); recarregar(); }
+  };
+  const remover = async (f) => { if (await excluir(`/ordens/${id}/fotos/${f.id}`, 'Excluir esta foto?')) { setAmpliada(null); recarregar(); } };
+  return html`
+    <${Card} icon="eye" titulo=${`Fotos do equipamento${fotos?.length ? ` (${fotos.length})` : ''}`} extra=${html`
+      <label className="btn btn-o btn-sm" style=${{ cursor: 'pointer' }}><${Icon} id="plus" />${enviando ? 'Enviando...' : 'Adicionar'}
+        <input type="file" accept="image/*" capture="environment" multiple style=${{ display: 'none' }} disabled=${enviando} onChange=${enviar} /></label>`}>
+      ${carregando && !fotos ? html`<${Loading} />` : !fotos?.length ? html`<p className="muted">Registre como o aparelho chegou (riscos, tela, lacres). No celular, abre a câmera.</p>` : html`
+        <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(84px,1fr))', gap: 8 }}>
+          ${fotos.map((f) => html`<img key=${f.id} src=${f.dados} alt=${f.legenda || 'Foto'} title=${dataHora(f.criadoEm)} onClick=${() => setAmpliada(f)}
+            style=${{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 10, cursor: 'zoom-in', border: '1px solid var(--line)' }} />`)}
+        </div>`}
+      ${ampliada && html`<${Modal} titulo=${`Foto · ${dataHora(ampliada.criadoEm)}`} tamanho="lg" onClose=${() => setAmpliada(null)} rodape=${html`
+        <button className="btn btn-d" onClick=${() => remover(ampliada)}><${Icon} id="trash" />Excluir foto</button>
+        <a className="btn btn-o" href=${ampliada.dados} download=${`OS-${id}-foto-${ampliada.id}.jpg`}><${Icon} id="down" />Baixar</a>`}>
+        <img src=${ampliada.dados} alt="Foto ampliada" style=${{ width: '100%', borderRadius: 12 }} />
+      <//>`}
+    <//>`;
+}
+
 function DetalheOS({ id, onClose, onMudou }) {
   const [o, carregando, recarregar] = useApi(`/ordens/${id}`);
   const [v, set, setV] = useForm({});
@@ -178,6 +228,7 @@ function DetalheOS({ id, onClose, onMudou }) {
               <div className="field mb"><label>Observação</label><input value=${obs} onInput=${(e) => setObs(e.target.value)} placeholder="Opcional" /></div>
               <button className="btn btn-p" style=${{ width: '100%' }} disabled=${novoStatus === o.status} onClick=${mudarStatus}>Atualizar status</button>`}
           <//>
+          <${FotosOS} id=${id} />
           <${Card} icon="clock" titulo="Histórico do reparo">
             <ul className="timeline">${o.historico.map((h) => html`<li key=${h.id}><b>${STATUS_OS[h.status][0]}</b><span className="sub">${dataHora(h.data)}${h.usuario ? ` · ${h.usuario}` : ''}</span>${h.observacao && html`<div>${h.observacao}</div>`}</li>`)}</ul>
           <//>

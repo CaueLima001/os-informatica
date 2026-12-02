@@ -100,4 +100,31 @@ const remover = async (req, res) => {
   res.status(204).end();
 };
 
-module.exports = { listar, buscar, criar, atualizar, remover, STATUS };
+// ---------- Fotos do equipamento ----------
+const MAX_FOTO = 3 * 1024 * 1024; // ~3 MB por foto (já reduzida no navegador)
+
+const fotos = {
+  listar: async (req, res) => {
+    res.json(await prisma.fotoOS.findMany({ where: { ordemId: Number(req.params.id) }, orderBy: { criadoEm: 'asc' } }));
+  },
+  criar: async (req, res) => {
+    const ordemId = Number(req.params.id);
+    const { dados, legenda } = req.body;
+    if (typeof dados !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(dados)) throw new HttpError(400, 'Imagem inválida');
+    if (dados.length > MAX_FOTO) throw new HttpError(413, 'Foto muito grande');
+    if (!(await prisma.ordemServico.findUnique({ where: { id: ordemId } }))) throw new HttpError(404, 'Ordem não encontrada');
+    if ((await prisma.fotoOS.count({ where: { ordemId } })) >= 12) throw new HttpError(400, 'Limite de 12 fotos por OS');
+    const f = await prisma.fotoOS.create({ data: { ordemId, dados, legenda: legenda ? String(legenda).slice(0, 120) : null } });
+    registrar(req, 'Adicionou foto na OS', `#${ordemId}`);
+    res.status(201).json(f);
+  },
+  remover: async (req, res) => {
+    const f = await prisma.fotoOS.findUnique({ where: { id: Number(req.params.fid) } });
+    if (!f || f.ordemId !== Number(req.params.id)) throw new HttpError(404, 'Foto não encontrada');
+    await prisma.fotoOS.delete({ where: { id: f.id } });
+    registrar(req, 'Excluiu foto da OS', `#${f.ordemId}`);
+    res.status(204).end();
+  },
+};
+
+module.exports = { listar, buscar, criar, atualizar, remover, fotos, STATUS };

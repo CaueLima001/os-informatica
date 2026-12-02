@@ -124,7 +124,7 @@ const logs = async (req, res) =>
   res.json(await prisma.log.findMany({ orderBy: { data: 'desc' }, take: Math.min(Number(req.query.limite) || 200, 1000) }));
 
 // Ordem respeita as chaves estrangeiras (inserção); a exclusão usa a ordem inversa
-const TABELAS = ['usuario', 'cliente', 'fornecedor', 'equipamento', 'produto', 'ordemServico', 'itemOS', 'historicoOS',
+const TABELAS = ['usuario', 'cliente', 'fornecedor', 'equipamento', 'produto', 'ordemServico', 'itemOS', 'historicoOS', 'fotoOS',
   'movimentacaoEstoque', 'venda', 'vendaItem', 'orcamento', 'orcamentoItem', 'lancamento', 'garantia', 'montagem', 'log'];
 const nomeTabela = (m) => m[0].toUpperCase() + m.slice(1);
 

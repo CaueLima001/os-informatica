@@ -101,6 +101,7 @@ model OrdemServico {
   equipamentoRef Equipamento? @relation(fields: [equipamentoId], references: [id], onDelete: SetNull)
   itens         ItemOS[]
   historico     HistoricoOS[]
+  fotos         FotoOS[]
 }
 
 model ItemOS {
@@ -112,6 +113,17 @@ model ItemOS {
   precoUnit  Decimal      @db.Decimal(10, 2)
   custoUnit  Decimal      @default(0) @db.Decimal(10, 2)
   ordem      OrdemServico @relation(fields: [ordemId], references: [id], onDelete: Cascade)
+}
+
+model FotoOS {
+  id       Int          @id @default(autoincrement())
+  ordemId  Int
+  dados    String
+  legenda  String?
+  criadoEm DateTime     @default(now())
+  ordem    OrdemServico @relation(fields: [ordemId], references: [id], onDelete: Cascade)
+
+  @@index([ordemId])
 }
 
 model HistoricoOS {
