@@ -30,15 +30,38 @@ Visual com menu lateral, modo claro/escuro e layout responsivo.
 - Frontend React 18 + htm (sem build), servido pelo Express
 - Autenticação própria: senha com `scrypt` e token assinado com HMAC-SHA256 (sem dependências extras)
 
+## Pré-requisitos
+| Programa | Versão | Para quê |
+|---|---|---|
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | atual | Roda o banco PostgreSQL 16 (obrigatório) |
+| [Node.js](https://nodejs.org) | 22 a 24 (LTS) | Roda o servidor e instala as dependências |
+| Git | qualquer | Baixar o repositório (opcional: também dá para baixar o ZIP) |
+
+> **Não é preciso instalar o PostgreSQL nem criar arquivo do Docker.** O banco já está configurado no arquivo [`docker-compose.yml`](docker-compose.yml), na raiz do projeto. O comando `docker compose up -d` baixa a imagem `postgres:16` e cria o banco sozinho, com os dados guardados no volume `pgdata`.
+
 ## Como rodar
-```bash
-cp .env.example .env
-docker compose up -d
-npm install
-npx prisma migrate deploy
-npm run dev
-```
-No Windows, basta abrir o Docker Desktop e dar dois cliques em `rodar.bat`: ele sobe o banco, instala as dependências, aplica as migrações e abre o navegador.
+1. Baixe o projeto e entre na pasta:
+   ```bash
+   git clone https://github.com/CaueLima001/os-informatica.git
+   cd os-informatica
+   ```
+2. **Abra o Docker Desktop** e espere aparecer "Engine running".
+3. Rode, nesta ordem:
+   ```bash
+   cp .env.example .env          # no Windows (cmd): copy .env.example .env
+   docker compose up -d          # sobe o banco PostgreSQL no Docker
+   npm install                   # instala as dependências
+   npx prisma migrate deploy     # cria as tabelas no banco
+   npm run dev                   # inicia o servidor
+   ```
+4. Abra **http://localhost:3000**.
+
+**Atalho no Windows:** com o Docker Desktop aberto, dê dois cliques em `rodar.bat`. Ele faz os passos 3 e 4 sozinho.
+
+### Problemas comuns
+- **`docker: command not found` ou erro ao conectar:** o Docker Desktop não está instalado ou não está aberto.
+- **Porta 5432 em uso:** já existe outro PostgreSQL rodando no computador. Pare o outro serviço ou mude a porta no `docker-compose.yml` e no `.env`.
+- **Porta 3000 em uso:** feche outro servidor que esteja rodando ou mude `PORT` no `.env`.
 
 ## Acesso (professor / avaliador)
 1. Abra **http://localhost:3000**.
