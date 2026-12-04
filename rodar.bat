@@ -1,7 +1,8 @@
 @echo off
 cd /d "%~dp0"
 if "%~1"=="main" goto main
-echo Iniciando o sistema... o andamento fica salvo em rodar.log
+echo Iniciando o sistema (abre o Docker sozinho se estiver fechado)...
+echo O andamento fica salvo em rodar.log
 echo Quando terminar, o site abre sozinho em http://localhost:3000
 echo NAO feche esta janela enquanto usar o sistema.
 echo Encerrando servidor anterior (se houver)...
@@ -21,6 +22,18 @@ where docker || (echo [ERRO] Docker nao encontrado. & exit /b 1)
 where npm || (echo [ERRO] Node.js nao encontrado. & exit /b 1)
 if not exist .env copy .env.example .env
 echo --- Subindo banco ---
+docker info >nul 2>nul || (
+  echo Docker fechado. Abrindo o Docker Desktop...
+  start "" "C:\Program Files\Docker\Docker\Docker Desktop.exe"
+)
+set /a TENTATIVAS=0
+:esperar_docker
+docker info >nul 2>nul && goto docker_ok
+set /a TENTATIVAS+=1
+if %TENTATIVAS% GEQ 40 (echo [ERRO] O Docker nao abriu em 2 minutos. Abra o Docker Desktop e tente de novo. & exit /b 1)
+timeout /t 3 /nobreak >nul
+goto esperar_docker
+:docker_ok
 docker compose up -d || (echo [ERRO] Docker falhou. Abra o Docker Desktop. & exit /b 1)
 echo --- npm install ---
 call npm install || (echo [ERRO] npm install falhou. & exit /b 1)
