@@ -16,3 +16,4 @@ A IA usada foi o **Claude (Anthropic)**. As decisões sobre o que implementar fo
 | 02/12/2026 | [2026-12-02_etiqueta-os.md](2026-12-02_etiqueta-os.md) | Etiqueta da OS para colar no equipamento |
 | 02/12/2026 | [2026-12-02_fotos-equipamento.md](2026-12-02_fotos-equipamento.md) | Fotos do equipamento na OS |
 | 02/12/2026 | [2026-12-02_busca-cpf-nova-os.md](2026-12-02_busca-cpf-nova-os.md) | Busca do cliente por CPF na nova OS |
+| 07/12/2026 | [2026-12-07_notas-de-atualizacao.md](2026-12-07_notas-de-atualizacao.md) | Notas de atualização para a entrega |

@@ -6,12 +6,20 @@
 
 Sistema web para lojas de informática e assistência técnica: ordens de serviço, clientes, estoque, vendas, orçamentos, financeiro, garantias, relatórios, ferramentas técnicas e montagem de PCs.
 
+## Novidades da versão 2.1
+- **Etiqueta da OS** para colar no equipamento.
+- **Fotos do equipamento** dentro da OS (abre a câmera no celular).
+- **Busca de cliente por CPF** e cadastro rápido na nova OS.
+- `rodar.bat` abre o Docker sozinho.
+
+Veja todas as mudanças em **[CHANGELOG.md](CHANGELOG.md)** (notas de atualização) e o uso da IA em **[docs/registro-ia](docs/registro-ia/)**.
+
 ## Módulos
 | Módulo | O que faz |
 |---|---|
 | Dashboard | Clientes, equipamentos em manutenção, orçamentos pendentes, vendas e faturamento do mês, serviços concluídos, gráfico de 6 meses e alertas |
 | Clientes | Cadastro completo (CPF/CNPJ, WhatsApp, endereço), equipamentos do cliente, histórico de OS, compras e garantias |
-| Assistência técnica | OS com marca/modelo/série, defeito, diagnóstico, peças (baixa no estoque), mão de obra, 6 status com histórico, OS e comprovante de retirada em PDF, garantia automática, aviso por WhatsApp |
+| Assistência técnica | OS com marca/modelo/série, defeito, diagnóstico, peças (baixa no estoque), mão de obra, 6 status com histórico, OS e comprovante de retirada em PDF, garantia automática, aviso por WhatsApp, **etiqueta para o equipamento, fotos do aparelho e busca do cliente por CPF** |
 | Estoque | Produtos por categoria, custo, preço, lucro e margem, estoque mínimo com alerta, entradas/saídas, histórico e fornecedores |
 | Orçamentos e vendas | Vários produtos e serviços, desconto em % ou R$, margem, PDF, WhatsApp, conversão em venda, recibo |
 | Financeiro (admin) | Contas a pagar e receber, baixa, fluxo de caixa, lucro bruto e líquido, despesas fixas e variáveis |
