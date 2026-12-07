@@ -2,6 +2,7 @@
 
 **Autores:** Cauê Souza de Lima e _[nome da dupla]_  
 **Disciplina:** Laboratório de Programação — Ciência da Computação, UNIFACVEST  
+**Turma:** 0104MA  
 **Professor:** Willen Leolatto Carneiro
 
 Sistema web para lojas de informática e assistência técnica: ordens de serviço, clientes, estoque, vendas, orçamentos, financeiro, garantias, relatórios, ferramentas técnicas e montagem de PCs.
